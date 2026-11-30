@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'Cassette/**'
+      - 'Cassette.xcodeproj/project.pbxproj'
       - 'CassetteTests/SigningExpiryTests.swift'
       - 'scripts/check-signing.sh'
       - '.github/workflows/signing-expiry.yml'
@@ -29,6 +30,16 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/CassetteSigningBuild" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build 2>&1 | tee "$RUNNER_TEMP/cassette-signing-build.log"
+      - name: Verify iPhone app and embedded widget identifiers
+        run: |
+          app="$RUNNER_TEMP/CassetteSigningBuild/Build/Products/Debug-iphoneos/Cassette.app"
+          widgets=("$app"/PlugIns/*.appex)
+          [[ ${#widgets[@]} == 1 && -d "${widgets[0]}" ]]
+          app_id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
+          widget_id=$(plutil -extract CFBundleIdentifier raw "${widgets[0]}/Info.plist")
+          echo "App: $app_id"
+          echo "Widget: $widget_id"
+          [[ "$app_id" == com.anxiong.cassette.b && "$widget_id" == "$app_id.widgets" ]]
       - name: Save build log
         if: always()
         uses: actions/upload-artifact@v4
