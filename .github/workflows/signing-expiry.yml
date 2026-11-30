@@ -49,12 +49,12 @@ jobs:
           derived="$RUNNER_TEMP/CassetteSigningBuild"
           verify_standalone_build() {
             local scheme="$1" configuration="$2" log="$3"
-            local project_targets app app_id extensions
-            xcodebuild -project Cassette.xcodeproj -scheme "$scheme" \
-              -configuration "$configuration" -destination 'generic/platform=iOS' \
-              -derivedDataPath "$derived" \
-              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-              build 2>&1 | tee "$log"
+            local project_targets app app_id extensions health_usage entitlements
+            local -a build_args=(-project Cassette.xcodeproj -scheme "$scheme"
+              -configuration "$configuration" -destination 'generic/platform=iOS'
+              -derivedDataPath "$derived"
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="")
+            xcodebuild "${build_args[@]}" build 2>&1 | tee "$log"
 
             # Swift package targets may also appear in the graph.
             project_targets=$(sed -nE "s/^[[:space:]]+Target '([^']+)' in project 'Cassette'.*/\1/p" "$log" | sort -u)
@@ -66,6 +66,15 @@ jobs:
             extensions=$(find "$app" -name '*.appex' -print)
             echo "$scheme $configuration iPhone app: $app_id; embedded extensions: ${extensions:-none}" | tee -a "$log"
             [[ "$app_id" == com.anxiong.cassette.b && -z "$extensions" ]]
+
+            health_usage=$(plutil -extract NSHealthShareUsageDescription raw -expect string "$app/Info.plist")
+            [[ "$health_usage" =~ [^[:space:]] ]]
+            # Unsigned builds have no signed entitlements. Check the input Xcode
+            # resolved for this app target and the selected iPhone configuration.
+            entitlements=$(xcodebuild "${build_args[@]}" -showBuildSettings -json |
+              jq -er --arg target "$scheme" '.[] | select(.target == $target and .buildSettings.PROJECT_NAME == "Cassette")
+                | .buildSettings.CODE_SIGN_ENTITLEMENTS | select(type == "string" and length > 0)')
+            plutil -convert json -o - "$entitlements" | jq -e '."com.apple.developer.healthkit" == true'
           }
           # Reuse the preceding full Debug build's app bundle to catch stale embedded widgets.
           verify_standalone_build Cassette Debug "$RUNNER_TEMP/cassette-default-Debug.log"
