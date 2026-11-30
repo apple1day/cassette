@@ -13,6 +13,9 @@
 		DBA4A77D2F9BE3C8008BC5A9 /* SwiftSonic in Frameworks */ = {isa = PBXBuildFile; productRef = DBA4A77C2F9BE3C8008BC5A9 /* SwiftSonic */; };
 		DBBC62D82FB3B9A600010D3F /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DBBC62D72FB3B9A600010D3F /* WidgetKit.framework */; };
 		DBBC62DA2FB3B9A600010D3F /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DBBC62D92FB3B9A600010D3F /* SwiftUI.framework */; };
+		FBF06D86456B135BE4979DFC /* SwiftSonic in Frameworks */ = {isa = PBXBuildFile; productRef = E9CD7F900AB53F678C1D7E38 /* SwiftSonic */; };
+		F98A3E12720BE5F5C420B618 /* AudioStreaming in Frameworks */ = {isa = PBXBuildFile; productRef = 20137FE535C81B86EC86BB4F /* AudioStreaming */; };
+		4A7D9F284BC2DD80C07CBF31 /* SwiftMuse in Frameworks */ = {isa = PBXBuildFile; productRef = 2415D593C71E390EAE60A946 /* SwiftMuse */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -75,6 +78,8 @@
 		DBBC62D72FB3B9A600010D3F /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		DBBC62D92FB3B9A600010D3F /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		DBBC62EB2FB3BD0800010D3F /* fr.mathieu-dubart.CassetteWidgetsExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "fr.mathieu-dubart.CassetteWidgetsExtension.entitlements"; sourceTree = "<group>"; };
+		EE8976F95038A5E32FAC0874 /* CassettePersonal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CassettePersonal.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DB0355A1BC698AD5A39025C6 /* CassetteApp.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/CassetteApp.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -103,6 +108,13 @@
 			);
 			target = DBBC62D42FB3B9A600010D3F /* fr.mathieu-dubart.CassetteWidgetsExtension */;
 		};
+		B814B99B88C6287DCFA85754 /* Exceptions for "Cassette" folder in "CassettePersonal" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 26F69AD0DE87E2F490CE3609 /* CassettePersonal */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -110,6 +122,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				DBA4A8F62F9C0A1F008BC5A9 /* Exceptions for "Cassette" folder in "Cassette" target */,
+				B814B99B88C6287DCFA85754 /* Exceptions for "Cassette" folder in "CassettePersonal" target */,
 				DBBC62ED2FB3BD3000010D3F /* Exceptions for "Cassette" folder in "fr.mathieu-dubart.CassetteWidgetsExtension" target */,
 			);
 			path = Cassette;
@@ -169,12 +182,23 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		9E5566DBE7E55CF33B25E7BA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F98A3E12720BE5F5C420B618 /* AudioStreaming in Frameworks */,
+				FBF06D86456B135BE4979DFC /* SwiftSonic in Frameworks */,
+				4A7D9F284BC2DD80C07CBF31 /* SwiftMuse in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		DBA4A7482F9BBFCB008BC5A9 = {
 			isa = PBXGroup;
 			children = (
+				DB0355A1BC698AD5A39025C6 /* CassetteApp.xcconfig */,
 				DBBC62EB2FB3BD0800010D3F /* fr.mathieu-dubart.CassetteWidgetsExtension.entitlements */,
 				DBA4A7532F9BBFCB008BC5A9 /* Cassette */,
 				DBA4A7612F9BBFCC008BC5A9 /* CassetteTests */,
@@ -189,6 +213,7 @@
 			isa = PBXGroup;
 			children = (
 				DBA4A7512F9BBFCB008BC5A9 /* Cassette.app */,
+				EE8976F95038A5E32FAC0874 /* CassettePersonal.app */,
 				DBA4A75E2F9BBFCC008BC5A9 /* CassetteTests.xctest */,
 				DBA4A7682F9BBFCC008BC5A9 /* CassetteUITests.xctest */,
 				DBBC62D52FB3B9A600010D3F /* fr.mathieu-dubart.CassetteWidgetsExtension.appex */,
@@ -305,6 +330,31 @@
 			productReference = DBBC62D52FB3B9A600010D3F /* fr.mathieu-dubart.CassetteWidgetsExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		26F69AD0DE87E2F490CE3609 /* CassettePersonal */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C4235A1A528D4CB465CFBE00 /* Build configuration list for PBXNativeTarget "CassettePersonal" */;
+			buildPhases = (
+				90153E383CAE9D047BA4B68A /* Sources */,
+				9E5566DBE7E55CF33B25E7BA /* Frameworks */,
+				3927369C06244CC1D1FE4DA6 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				DBA4A7532F9BBFCB008BC5A9 /* Cassette */,
+			);
+			name = CassettePersonal;
+			packageProductDependencies = (
+				E9CD7F900AB53F678C1D7E38 /* SwiftSonic */,
+				20137FE535C81B86EC86BB4F /* AudioStreaming */,
+				2415D593C71E390EAE60A946 /* SwiftMuse */,
+			);
+			productName = CassettePersonal;
+			productReference = EE8976F95038A5E32FAC0874 /* CassettePersonal.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -316,6 +366,9 @@
 				LastUpgradeCheck = 2660;
 				TargetAttributes = {
 					DBA4A7502F9BBFCB008BC5A9 = {
+						CreatedOnToolsVersion = 26.4.1;
+					};
+					26F69AD0DE87E2F490CE3609 = {
 						CreatedOnToolsVersion = 26.4.1;
 					};
 					DBA4A75D2F9BBFCC008BC5A9 = {
@@ -359,6 +412,7 @@
 			projectRoot = "";
 			targets = (
 				DBA4A7502F9BBFCB008BC5A9 /* Cassette */,
+				26F69AD0DE87E2F490CE3609 /* CassettePersonal */,
 				DBA4A75D2F9BBFCC008BC5A9 /* CassetteTests */,
 				DBA4A7672F9BBFCC008BC5A9 /* CassetteUITests */,
 				DBBC62D42FB3B9A600010D3F /* fr.mathieu-dubart.CassetteWidgetsExtension */,
@@ -395,6 +449,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		3927369C06244CC1D1FE4DA6 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -420,6 +481,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		DBBC62D12FB3B9A600010D3F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		90153E383CAE9D047BA4B68A /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -587,19 +655,13 @@
 		};
 		DBA4A7732F9BBFCC008BC5A9 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = DB0355A1BC698AD5A39025C6 /* CassetteApp.xcconfig */;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "Cassette/Cassette-macOS.entitlements";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEAD_CODE_STRIPPING = YES;
-				DEVELOPMENT_TEAM = 8S268HD8GR;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = NO;
-				ENABLE_PREVIEWS = YES;
 				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = NO;
 				ENABLE_RESOURCE_ACCESS_BLUETOOTH = NO;
 				ENABLE_RESOURCE_ACCESS_CALENDARS = NO;
@@ -609,61 +671,24 @@
 				ENABLE_RESOURCE_ACCESS_PRINTING = NO;
 				ENABLE_RESOURCE_ACCESS_USB = NO;
 				ENABLE_USER_SELECTED_FILES = readonly;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Cassette/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "小熊音乐";
-				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Cassette needs to access your camera to take pictures for playlist artworks";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Cassette needs access to your local network to connect to your Navidrome or Subsonic server.";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Cassette needs to access your library to upload pictures for playlists";
-				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
-				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
-				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
-				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
-				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
-				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
-				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
-				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.10.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(CASSETTE_APP_BUNDLE_ID)";
-				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
-				SUPPORTS_MACCATALYST = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-				VERSIONING_SYSTEM = "apple-generic";
 				XROS_DEPLOYMENT_TARGET = 26.0;
 			};
 			name = Debug;
 		};
 		DBA4A7742F9BBFCC008BC5A9 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = DB0355A1BC698AD5A39025C6 /* CassetteApp.xcconfig */;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "Cassette/Cassette-macOS.entitlements";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEAD_CODE_STRIPPING = YES;
-				DEVELOPMENT_TEAM = 8S268HD8GR;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = NO;
-				ENABLE_PREVIEWS = YES;
 				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = NO;
 				ENABLE_RESOURCE_ACCESS_BLUETOOTH = NO;
 				ENABLE_RESOURCE_ACCESS_CALENDARS = NO;
@@ -673,42 +698,11 @@
 				ENABLE_RESOURCE_ACCESS_PRINTING = NO;
 				ENABLE_RESOURCE_ACCESS_USB = NO;
 				ENABLE_USER_SELECTED_FILES = readonly;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Cassette/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "小熊音乐";
-				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Cassette needs to access your camera to take pictures for playlist artworks";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Cassette needs access to your local network to connect to your Navidrome or Subsonic server.";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Cassette needs to access your library to upload pictures for playlists";
-				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
-				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
-				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
-				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
-				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
-				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
-				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
-				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.10.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(CASSETTE_APP_BUNDLE_ID)";
-				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
-				SUPPORTS_MACCATALYST = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-				VERSIONING_SYSTEM = "apple-generic";
 				XROS_DEPLOYMENT_TARGET = 26.0;
 			};
 			name = Release;
@@ -906,6 +900,26 @@
 			};
 			name = Release;
 		};
+		72B62EA59D2640B14932BF3A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DB0355A1BC698AD5A39025C6 /* CassetteApp.xcconfig */;
+			buildSettings = {
+				PRODUCT_MODULE_NAME = Cassette;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+			};
+			name = Debug;
+		};
+		900808BC065B83A5D8708E78 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DB0355A1BC698AD5A39025C6 /* CassetteApp.xcconfig */;
+			buildSettings = {
+				PRODUCT_MODULE_NAME = Cassette;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -954,6 +968,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		C4235A1A528D4CB465CFBE00 /* Build configuration list for PBXNativeTarget "CassettePersonal" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				72B62EA59D2640B14932BF3A /* Debug */,
+				900808BC065B83A5D8708E78 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -998,6 +1021,21 @@
 			isa = XCSwiftPackageProductDependency;
 			package = DBA4A77B2F9BE3C8008BC5A9 /* XCRemoteSwiftPackageReference "swiftsonic" */;
 			productName = SwiftSonic;
+		};
+		E9CD7F900AB53F678C1D7E38 /* SwiftSonic */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DBA4A77B2F9BE3C8008BC5A9 /* XCRemoteSwiftPackageReference "swiftsonic" */;
+			productName = SwiftSonic;
+		};
+		20137FE535C81B86EC86BB4F /* AudioStreaming */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DB2EFE072FBF805C00C2C11F /* XCRemoteSwiftPackageReference "AudioStreaming" */;
+			productName = AudioStreaming;
+		};
+		2415D593C71E390EAE60A946 /* SwiftMuse */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DB4F5D3C3010E1F4004C2F1F /* XCRemoteSwiftPackageReference "SwiftMuse" */;
+			productName = SwiftMuse;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

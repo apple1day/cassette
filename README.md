@@ -100,6 +100,16 @@ Join the beta: <https://testflight.apple.com/join/pxCpfpxF>
    - If your server sits behind a reverse proxy that needs custom request headers, expand **Advanced** and add them
    - Tap **Connect** — Cassette verifies the connection and stores credentials in the Keychain
 
+### 在 iPhone 上使用个人签名运行小熊音乐
+
+打开 `Cassette.xcodeproj`，在 Xcode 顶部的 scheme 菜单选择 **CassettePersonal**，选择你的 iPhone，然后按 **⌘R**。这个方案只安装音乐主 App，使用 `com.anxiong.cassette.b`，适合 Widget 因个人账号 App ID 额度已满而无法签名时使用。同一 Team 下已安装的 `.b` 版可直接覆盖，保留离线歌曲。需要桌面小组件时选择 **Cassette**，它还需要为 `com.anxiong.cassette.b.widgets` 签名。
+
+个人版也可以用根目录的脚本覆盖安装。在 Xcode 中先配置好原 Team 并退出，再执行：
+
+```bash
+bash ./refresh-cassette-signing.sh --personal
+```
+
 ### 在 iPhone / iPad 上刷新开发签名
 
 本仓库根目录提供 [`refresh-cassette-signing.sh`](refresh-cassette-signing.sh)。

@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
 # Cassette: back up matching profiles, provision, rebuild, verify and install.
 # Requires macOS, Xcode 26+, Python 3, a signed-in Xcode account and a paired device.
-# Usage: bash refresh-cassette-signing.sh [repository-directory] [device-UDID]
+# Usage: bash refresh-cassette-signing.sh [--personal] [repository-directory] [device-UDID]
 set -euo pipefail
 umask 077
 
 fail() { printf '\n错误：%s\n' "$*" >&2; exit 1; }
+cassette_scheme=Cassette
+if [[ "${1:-}" == "--personal" ]]; then
+  cassette_scheme=CassettePersonal
+  shift
+fi
 if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
   printf '%s\n' \
-    '用法：bash refresh-cassette-signing.sh [Cassette 项目目录] [iPhone/iPad UDID]' \
+    '用法：bash refresh-cassette-signing.sh [--personal] [Cassette 项目目录] [iPhone/iPad UDID]' \
+    '默认使用 Cassette。添加 --personal 可安装仅含主 App 的 CassettePersonal 版本。' \
     '省略目录时使用脚本所在的仓库根目录；仅连接一台可用真机时自动选中。' \
     '先保存并完全退出 Xcode；手机需解锁、信任此 Mac 并开启开发者模式。' \
     '工程须已配置原来的 Team 和自动签名；依赖使用 Swift Package Manager。' \
@@ -33,11 +39,11 @@ cassette_script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 cassette_root="$(cd "${1:-$cassette_script_dir}" && pwd -P)" || fail '项目目录不存在。'
 cassette_project="$cassette_root/Cassette.xcodeproj"
 [[ -f "$cassette_project/project.pbxproj" ]] || fail '这里没有 Cassette.xcodeproj，请指定 cassette 仓库根目录。'
-[[ -f "$cassette_project/xcshareddata/xcschemes/Cassette.xcscheme" ]] || fail '缺少共享的 Cassette scheme，请先拉取完整仓库。'
+[[ -f "$cassette_project/xcshareddata/xcschemes/$cassette_scheme.xcscheme" ]] || fail "缺少共享的 $cassette_scheme scheme，请先拉取完整仓库。"
 cd "$cassette_root"
 cassette_tmp="$(mktemp -d "${TMPDIR:-/tmp}/cassette-signing-refresh.XXXXXX")"
 trap 'rm -rf -- "$cassette_tmp"' EXIT
-cassette_derived="$HOME/Library/Developer/Xcode/DerivedData/Cassette-SignRefresh"
+cassette_derived="$HOME/Library/Developer/Xcode/DerivedData/${cassette_scheme}-SignRefresh"
 
 cat > "$cassette_tmp/helper.py" <<'PY'
 import datetime as dt
@@ -76,7 +82,8 @@ def baseline_entry(p):
     return {'pattern': appid.split('.', 1)[1] if '.' in appid else '',
             'expiration': date(p['ExpirationDate']).isoformat()}
 def run():
-    mode, *args = sys.argv[1:]
+    scheme, mode, *args = sys.argv[1:]
+    personal = scheme == 'CassettePersonal'
     if mode == 'device':
         source, out, requested = args
         devices = json.loads(pathlib.Path(source).read_text())
@@ -97,9 +104,9 @@ def run():
     elif mode == 'settings':
         source, out = args
         items = json.loads(pathlib.Path(source).read_text())
-        matches = [x['buildSettings'] for x in items if x.get('target') == 'Cassette']
+        matches = [x['buildSettings'] for x in items if x.get('target') == scheme]
         if len(matches) != 1:
-            raise ValueError('没有唯一的 Cassette 主 App target，已停止。')
+            raise ValueError(f'没有唯一的 {scheme} 主 App target，已停止。')
         settings = matches[0]
         bundle = settings.get('PRODUCT_BUNDLE_IDENTIFIER', '')
         team = settings.get('DEVELOPMENT_TEAM', '')
@@ -110,22 +117,25 @@ def run():
         if not re.fullmatch(r'[A-Z0-9]{10}', team):
             raise ValueError('工程未配置有效 Team。请在 Xcode 的 Signing & Capabilities 选择原来的 Team，保存并退出后重试。')
         if settings.get('CODE_SIGN_STYLE') != 'Automatic':
-            raise ValueError('当前不是自动签名。请在 Cassette target 勾选 Automatically manage signing，保留原 Team 和 Bundle ID，保存并退出后重试。')
+            raise ValueError(f'当前不是自动签名。请在 {scheme} target 勾选 Automatically manage signing，保留原 Team 和 Bundle ID，保存并退出后重试。')
         product = settings.get('FULL_PRODUCT_NAME', '')
         directory = pathlib.Path(settings.get('TARGET_BUILD_DIR', ''))
         if not directory.is_absolute() or pathlib.Path(product).name != product or not product.endswith('.app'):
             raise ValueError('无法确认本次 App 构建输出路径，已停止。')
         for name, value in [('bundle', bundle), ('team', team), ('app', str(directory / product))]:
             pathlib.Path(out, name).write_text(value)
-        print('当前工程：Cassette\nBundle ID：%s\nTeam：%s' % (bundle, team))
+        print(f'当前构建目标：{scheme}\nBundle ID：{bundle}\nTeam：{team}')
     elif mode == 'backup':
         home, backup, bundle, team, device, app = args
         backup = pathlib.Path(backup)
         records, baselines = [], []
-        for old_component in app_components(app):
+        old_components = [pathlib.Path(app)] if personal else app_components(app)
+        for old_component in old_components:
             try:
                 with (old_component / 'Info.plist').open('rb') as stream:
                     old_id = plistlib.load(stream).get('CFBundleIdentifier', '')
+                if personal and old_id != bundle:
+                    continue
                 if old_id != bundle and not old_id.startswith(bundle + '.'):
                     continue
                 p = profile(old_component / 'embedded.mobileprovision')
@@ -144,6 +154,8 @@ def run():
                     appid = p.get('Entitlements', {}).get('application-identifier', '')
                     suffix = appid.split('.', 1)[1] if '.' in appid else ''
                     if team not in p.get('TeamIdentifier', []):
+                        continue
+                    if personal and suffix != bundle:
                         continue
                     if eligible(p, suffix if '*' not in suffix else bundle, team, device):
                         if suffix == bundle or suffix.startswith(bundle + '.') or '*' in suffix:
@@ -171,6 +183,8 @@ def run():
     elif mode == 'verify':
         app, bundle, team, device, backup = args
         app, backup = pathlib.Path(app), pathlib.Path(backup)
+        if personal and any(app.rglob('*.appex')):
+            raise ValueError('CassettePersonal 构建产物含有嵌入扩展，已停止安装。')
         baselines = json.loads((backup / 'baseline.json').read_text())['profiles']
         components, new_dates, old_dates = [], [], []
         for component in app_components(app):
@@ -208,17 +222,20 @@ def run():
     elif mode == 'result':
         backup, = args
         result = json.loads(pathlib.Path(backup, 'signing-result.json').read_text())
-        print('\n重新签名并覆盖安装完成。App 与扩展中最早到期时间：%s' % result['expiration'])
+        label = '主 App 到期时间' if personal else 'App 与扩展中最早到期时间'
+        old_scope = '旧主 App 描述文件' if personal else '旧 App/扩展描述文件组合'
+        print(f"\n重新签名并覆盖安装完成。{label}：{result['expiration']}")
         print('请打开小熊音乐（Cassette）→ 我的 → 签名有效期 → 重新检查签名与提醒。')
-        print('App 内显示的是主 App 的到期时间；本脚本汇总主 App 与 Widget 中最早到期的一项。')
+        if not personal:
+            print('App 内显示的是主 App 的到期时间；本脚本汇总主 App 与 Widget 中最早到期的一项。')
         if result['extended'] is False:
-            print('注意：有效期未超过本机旧 App/扩展描述文件组合的到期时间：%s。' % result['baseline_expiration'])
+            print(f"注意：有效期未超过本机{old_scope}的到期时间：{result['baseline_expiration']}。")
             print('本次完成了重新签名和安装，但尚不能认定已续期；Apple 可能返回或复用了同一期限的描述文件。')
             return 2
         if result['extended'] is True:
-            print('有效期已延长；本机旧 App/扩展描述文件组合到期时间：%s。' % result['baseline_expiration'])
+            print(f"有效期已延长。本机{old_scope}到期时间：{result['baseline_expiration']}。")
         else:
-            print('本机没有完整的旧 App/扩展描述文件可供比较；以上为本次实际到期时间。')
+            print(f'本机没有完整的{old_scope}可供比较。以上为本次实际到期时间。')
     else:
         raise ValueError('未知内部操作。')
     return 0
@@ -229,18 +246,20 @@ except (ValueError, KeyError, OSError, subprocess.CalledProcessError, plistlib.I
     sys.exit(1)
 PY
 
+cassette_helper() { python3 "$cassette_tmp/helper.py" "$cassette_scheme" "$@"; }
+
 printf '\n[1/5] 检查真机与工程签名配置\n'
 xcrun xcdevice list --timeout 10 > "$cassette_tmp/devices.json" || fail '无法读取真机列表。'
-python3 "$cassette_tmp/helper.py" device "$cassette_tmp/devices.json" "$cassette_tmp" "${2:-${CASSETTE_DEVICE_ID:-}}"
+cassette_helper device "$cassette_tmp/devices.json" "$cassette_tmp" "${2:-${CASSETTE_DEVICE_ID:-}}"
 cassette_device="$(cat "$cassette_tmp/device")"
-cassette_args=(-project "$cassette_project" -scheme Cassette -configuration Debug -sdk iphoneos
+cassette_args=(-project "$cassette_project" -scheme "$cassette_scheme" -configuration Debug -sdk iphoneos
   -destination "platform=iOS,id=$cassette_device" -destination-timeout 30
   -derivedDataPath "$cassette_derived" -disableAutomaticPackageResolution)
 if ! xcodebuild "${cassette_args[@]}" -showBuildSettings -json > "$cassette_tmp/settings.json" 2> "$cassette_tmp/settings.err"; then
   cat "$cassette_tmp/settings.err" >&2
   fail '无法读取工程配置；请先确认 Cassette.xcodeproj 能在 Xcode 中正常打开且 SPM 依赖已解析。'
 fi
-python3 "$cassette_tmp/helper.py" settings "$cassette_tmp/settings.json" "$cassette_tmp"
+cassette_helper settings "$cassette_tmp/settings.json" "$cassette_tmp"
 cassette_bundle="$(cat "$cassette_tmp/bundle")"
 cassette_team="$(cat "$cassette_tmp/team")"
 cassette_app="$(cat "$cassette_tmp/app")"
@@ -248,7 +267,7 @@ cassette_app="$(cat "$cassette_tmp/app")"
 cassette_backup="$HOME/Desktop/Cassette-Profiles-$(date +%Y%m%d-%H%M%S)-$$"
 mkdir -p "$cassette_backup"
 printf '\n[2/5] 备份当前 App 的描述文件\n备份及日志：%s\n' "$cassette_backup"
-python3 "$cassette_tmp/helper.py" backup "$HOME" "$cassette_backup" "$cassette_bundle" "$cassette_team" "$cassette_device" "$cassette_app"
+cassette_helper backup "$HOME" "$cassette_backup" "$cassette_bundle" "$cassette_team" "$cassette_device" "$cassette_app"
 
 printf '\n[3/5] 联网请求签名资产，清理专用构建输出并重新编译\n'
 if ! xcodebuild "${cassette_args[@]}" -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
@@ -264,11 +283,11 @@ fi
 printf '\n[4/5] 验证实际 App 签名与嵌入描述文件\n'
 [[ -d "$cassette_app" ]] || fail "未找到构建产物：$cassette_app"
 codesign --verify --deep --strict "$cassette_app" || fail 'App 签名校验未通过，已停止安装。'
-python3 "$cassette_tmp/helper.py" verify "$cassette_app" "$cassette_bundle" "$cassette_team" "$cassette_device" "$cassette_backup"
+cassette_helper verify "$cassette_app" "$cassette_bundle" "$cassette_team" "$cassette_device" "$cassette_backup"
 
 printf '\n[5/5] 覆盖安装到已选中的真机\n'
 if ! xcrun devicectl device install app --device "$cassette_device" "$cassette_app" 2>&1 | tee "$cassette_backup/install.log"; then
   printf '\n构建和签名已完成，但设备安装失败。请解锁手机并检查信任/开发者模式。\n日志：%s\n' "$cassette_backup/install.log" >&2
   exit 1
 fi
-python3 "$cassette_tmp/helper.py" result "$cassette_backup"
+cassette_helper result "$cassette_backup"
