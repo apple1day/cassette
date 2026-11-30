@@ -102,9 +102,9 @@ Join the beta: <https://testflight.apple.com/join/pxCpfpxF>
 
 ### 在 iPhone 上使用个人签名运行小熊音乐
 
-打开 `Cassette.xcodeproj`，在 Xcode 顶部的 scheme 菜单选择 **CassettePersonal**，选择你的 iPhone，然后按 **⌘R**。这个方案只安装音乐主 App，使用 `com.anxiong.cassette.b`，适合 Widget 因个人账号 App ID 额度已满而无法签名时使用。同一 Team 下已安装的 `.b` 版可直接覆盖，保留离线歌曲。需要桌面小组件时选择 **Cassette**，它还需要为 `com.anxiong.cassette.b.widgets` 签名。
+打开 `Cassette.xcodeproj`，在 Xcode 顶部选择 **Cassette** 和你的 iPhone，然后按 **⌘R**。默认的 Debug 真机运行只安装音乐主 App，签名使用 `com.anxiong.cassette.b`。同一 Team 下已经安装的 `.b` 版可直接覆盖，保留离线歌曲。如果上一次构建带有 Widget，更新工程后仍在安装日志中看到旧的 `.appex`，可先执行一次 **Product → Clean Build Folder**（**⇧⌘K**），再按 **⌘R**。
 
-个人版也可以用根目录的脚本覆盖安装。在 Xcode 中先配置好原 Team 并退出，再执行：
+如需通过脚本单独安装主 App，先在 Xcode 中为 **CassettePersonal** 配置原来的 Team，退出 Xcode 后在仓库根目录执行以下命令。
 
 ```bash
 bash ./refresh-cassette-signing.sh --personal
@@ -112,9 +112,7 @@ bash ./refresh-cassette-signing.sh --personal
 
 ### 在 iPhone / iPad 上刷新开发签名
 
-本仓库根目录提供 [`refresh-cassette-signing.sh`](refresh-cassette-signing.sh)。
-它会备份匹配的描述文件，使用自动签名重新构建，验证主 App 和 Widget 的签名，
-再覆盖安装到指定真机；适用于本地开发安装的「小熊音乐 / Cassette」。
+需要桌面小组件时，运行根目录的 [`refresh-cassette-signing.sh`](refresh-cassette-signing.sh)。脚本默认构建带 Widget 的 **Cassette**，备份匹配的描述文件，验证主 App（`com.anxiong.cassette.b`）和 Widget（`com.anxiong.cassette.b.widgets`）的签名，再覆盖安装到指定真机。此方式需要开发账号能为两个 App ID 签名。
 
 **准备：** 使用 Xcode 26+，在 Xcode Settings → Accounts 登录原来的 Apple 账号；
 在 Cassette target 保留原来的 Team、Bundle Identifier，并开启 Automatically manage signing。

@@ -14,7 +14,7 @@ fi
 if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
   printf '%s\n' \
     '用法：bash refresh-cassette-signing.sh [--personal] [Cassette 项目目录] [iPhone/iPad UDID]' \
-    '默认使用 Cassette。添加 --personal 可安装仅含主 App 的 CassettePersonal 版本。' \
+    '默认构建 Cassette 并签名安装主 App 和桌面小组件。添加 --personal 可用 CassettePersonal 单独签名安装主 App。' \
     '省略目录时使用脚本所在的仓库根目录；仅连接一台可用真机时自动选中。' \
     '先保存并完全退出 Xcode；手机需解锁、信任此 Mac 并开启开发者模式。' \
     '工程须已配置原来的 Team 和自动签名；依赖使用 Swift Package Manager。' \
@@ -255,6 +255,9 @@ cassette_device="$(cat "$cassette_tmp/device")"
 cassette_args=(-project "$cassette_project" -scheme "$cassette_scheme" -configuration Debug -sdk iphoneos
   -destination "platform=iOS,id=$cassette_device" -destination-timeout 30
   -derivedDataPath "$cassette_derived" -disableAutomaticPackageResolution)
+if [[ "$cassette_scheme" == Cassette ]]; then
+  cassette_args+=("CASSETTE_DEBUG_WIDGET_EXCLUSION=")
+fi
 if ! xcodebuild "${cassette_args[@]}" -showBuildSettings -json > "$cassette_tmp/settings.json" 2> "$cassette_tmp/settings.err"; then
   cat "$cassette_tmp/settings.err" >&2
   fail '无法读取工程配置；请先确认 Cassette.xcodeproj 能在 Xcode 中正常打开且 SPM 依赖已解析。'

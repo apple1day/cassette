@@ -24,13 +24,14 @@ jobs:
           xcode-version: latest-stable
       - name: Test parser, countdown and notification scheduling
         run: bash scripts/check-signing.sh
-      - name: Compile iOS Debug with previews, without signing
+      - name: Compile the full iPhone Debug app and Widget without signing
         run: |
           set -o pipefail
           xcodebuild -project Cassette.xcodeproj -scheme Cassette \
             -configuration Debug -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/CassetteSigningBuild" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CASSETTE_DEBUG_WIDGET_EXCLUSION= \
             build 2>&1 | tee "$RUNNER_TEMP/cassette-signing-build.log"
       - name: Verify iPhone app and embedded widget identifiers
         run: |
@@ -42,29 +43,34 @@ jobs:
           echo "App: $app_id"
           echo "Widget: $widget_id"
           [[ "$app_id" == com.anxiong.cassette.b && "$widget_id" == "$app_id.widgets" ]]
-      - name: Build and verify the standalone iPhone app in Debug and Release
+      - name: Verify the default iPhone Run build and both personal configurations
         run: |
           set -euo pipefail
           derived="$RUNNER_TEMP/CassetteSigningBuild"
-          for configuration in Debug Release; do
-            log="$RUNNER_TEMP/cassette-personal-$configuration.log"
-            xcodebuild -project Cassette.xcodeproj -scheme CassettePersonal \
+          verify_standalone_build() {
+            local scheme="$1" configuration="$2" log="$3"
+            local project_targets app app_id extensions
+            xcodebuild -project Cassette.xcodeproj -scheme "$scheme" \
               -configuration "$configuration" -destination 'generic/platform=iOS' \
               -derivedDataPath "$derived" \
               CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
               build 2>&1 | tee "$log"
 
-            # Package targets are expected. Only the personal app should build from the Cassette project.
+            # Swift package targets may also appear in the graph.
             project_targets=$(sed -nE "s/^[[:space:]]+Target '([^']+)' in project 'Cassette'.*/\1/p" "$log" | sort -u)
-            echo "$configuration Cassette project targets: $project_targets"
-            [[ "$project_targets" == CassettePersonal ]]
+            echo "$scheme $configuration project targets: $project_targets" | tee -a "$log"
+            [[ "$project_targets" == "$scheme" ]]
 
-            app="$derived/Build/Products/$configuration-iphoneos/CassettePersonal.app"
+            app="$derived/Build/Products/$configuration-iphoneos/$scheme.app"
             app_id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
             extensions=$(find "$app" -name '*.appex' -print)
-            echo "$configuration iPhone app: $app_id; embedded extensions: ${extensions:-none}"
+            echo "$scheme $configuration iPhone app: $app_id; embedded extensions: ${extensions:-none}" | tee -a "$log"
             [[ "$app_id" == com.anxiong.cassette.b && -z "$extensions" ]]
-          done
+          }
+          # Reuse the preceding full Debug build's app bundle to catch stale embedded widgets.
+          verify_standalone_build Cassette Debug "$RUNNER_TEMP/cassette-default-Debug.log"
+          verify_standalone_build CassettePersonal Debug "$RUNNER_TEMP/cassette-personal-Debug.log"
+          verify_standalone_build CassettePersonal Release "$RUNNER_TEMP/cassette-personal-Release.log"
       - name: Save build log
         if: always()
         uses: actions/upload-artifact@v4
@@ -72,4 +78,5 @@ jobs:
           name: cassette-signing-build-log
           path: |
             ${{ runner.temp }}/cassette-signing-build.log
+            ${{ runner.temp }}/cassette-default-Debug.log
             ${{ runner.temp }}/cassette-personal-*.log

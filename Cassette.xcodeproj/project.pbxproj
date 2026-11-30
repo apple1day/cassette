@@ -657,6 +657,9 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = DB0355A1BC698AD5A39025C6 /* CassetteApp.xcconfig */;
 			buildSettings = {
+				CASSETTE_DEBUG_WIDGET_EXCLUSION = "fr.mathieu-dubart.CassetteWidgetsExtension*";
+				"EXCLUDED_EXPLICIT_TARGET_DEPENDENCIES[sdk=iphoneos*]" = "$(inherited) $(CASSETTE_DEBUG_WIDGET_EXCLUSION)";
+				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphoneos*]" = "$(inherited) $(CASSETTE_DEBUG_WIDGET_EXCLUSION)";
 				CODE_SIGN_ENTITLEMENTS = "Cassette/Cassette-macOS.entitlements";
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
