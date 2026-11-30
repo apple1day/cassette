@@ -27,6 +27,9 @@ struct CassetteApp: App {
 
     init() {
         #if os(iOS)
+        #if CASSETTE_HEALTHKIT
+        AppModel.shared.setupBackgroundAtLaunch()
+        #endif
         BGTaskScheduler.shared.register(
             forTaskWithIdentifier: "app.cassette.wrapped.monthly-update",
             using: nil

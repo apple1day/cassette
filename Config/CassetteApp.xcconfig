@@ -12,7 +12,7 @@ INFOPLIST_KEY_CFBundleDisplayName = 小熊音乐
 INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO
 INFOPLIST_KEY_LSApplicationCategoryType = public.app-category.music
 INFOPLIST_KEY_NSCameraUsageDescription = Cassette needs to access your camera to take pictures for playlist artworks
-INFOPLIST_KEY_NSLocalNetworkUsageDescription = Cassette needs access to your local network to connect to your Navidrome or Subsonic server.
+INFOPLIST_KEY_NSLocalNetworkUsageDescription = 小熊音乐需要访问局域网，以连接音乐服务器和你配置的个人健康同步服务。
 INFOPLIST_KEY_NSPhotoLibraryUsageDescription = Cassette needs to access your library to upload pictures for playlists
 INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*] = YES
 INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*] = YES

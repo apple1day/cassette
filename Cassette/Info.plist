@@ -21,6 +21,10 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSHealthShareUsageDescription</key>
+	<string>小熊音乐需要读取你的 Apple 健康数据（睡眠、步数、心率、运动等），用于生成健康摘要并同步到你自建的同步服务。</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>小熊音乐需要写入健康数据时才会请求此权限，当前仅用于读取健康数据。</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
