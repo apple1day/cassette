@@ -4,6 +4,8 @@ on:
     paths:
       - 'Cassette/**'
       - 'Cassette.xcodeproj/project.pbxproj'
+      - 'Cassette.xcodeproj/xcshareddata/xcschemes/CassettePersonal.xcscheme'
+      - 'Config/CassetteApp.xcconfig'
       - 'CassetteTests/SigningExpiryTests.swift'
       - 'scripts/check-signing.sh'
       - '.github/workflows/signing-expiry.yml'
@@ -40,9 +42,34 @@ jobs:
           echo "App: $app_id"
           echo "Widget: $widget_id"
           [[ "$app_id" == com.anxiong.cassette.b && "$widget_id" == "$app_id.widgets" ]]
+      - name: Build and verify the standalone iPhone app in Debug and Release
+        run: |
+          set -euo pipefail
+          derived="$RUNNER_TEMP/CassetteSigningBuild"
+          for configuration in Debug Release; do
+            log="$RUNNER_TEMP/cassette-personal-$configuration.log"
+            xcodebuild -project Cassette.xcodeproj -scheme CassettePersonal \
+              -configuration "$configuration" -destination 'generic/platform=iOS' \
+              -derivedDataPath "$derived" \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+              build 2>&1 | tee "$log"
+
+            # Package targets are expected. Only the personal app should build from the Cassette project.
+            project_targets=$(sed -nE "s/^[[:space:]]+Target '([^']+)' in project 'Cassette'.*/\1/p" "$log" | sort -u)
+            echo "$configuration Cassette project targets: $project_targets"
+            [[ "$project_targets" == CassettePersonal ]]
+
+            app="$derived/Build/Products/$configuration-iphoneos/CassettePersonal.app"
+            app_id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
+            extensions=$(find "$app" -name '*.appex' -print)
+            echo "$configuration iPhone app: $app_id; embedded extensions: ${extensions:-none}"
+            [[ "$app_id" == com.anxiong.cassette.b && -z "$extensions" ]]
+          done
       - name: Save build log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: cassette-signing-build-log
-          path: ${{ runner.temp }}/cassette-signing-build.log
+          path: |
+            ${{ runner.temp }}/cassette-signing-build.log
+            ${{ runner.temp }}/cassette-personal-*.log
