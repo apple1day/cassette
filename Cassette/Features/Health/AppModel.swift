@@ -86,8 +86,13 @@ final class AppModel: ObservableObject {
             defaults.set(true, forKey: "health.requestedReadAccess")
             return true
         } catch {
+            let systemError = error as NSError
             lastFailureCode = "authorizationRequestFailed"
-            errorMessage = health.isAvailable ? "无法打开健康读取授权，请检查系统设置后重试。" : "此设备不支持 Apple 健康。请连接 iPhone 真机，或使用演示模式。"
+            if health.isAvailable {
+                errorMessage = "Apple 健康授权请求失败。\(systemError.localizedDescription)（\(systemError.domain) \(systemError.code)）"
+            } else {
+                errorMessage = "此设备不支持 Apple 健康。请连接 iPhone 真机，或使用演示模式。"
+            }
             return false
         }
     }

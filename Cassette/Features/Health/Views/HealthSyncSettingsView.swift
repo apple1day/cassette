@@ -1,6 +1,6 @@
 #if os(iOS)
 import SwiftUI
-import UIKit
+import Foundation
 
 struct HealthSyncSettingsView: View {
     @EnvironmentObject private var model: AppModel
@@ -59,17 +59,14 @@ struct HealthSyncSettingsView: View {
                 }
 
                 Section {
-                    Button("查看或补充健康读取授权") { Task { await model.authorize() } }
+                    Button("请求健康读取权限") { Task { await model.authorize() } }
                         .disabled(model.isAuthorizing || model.isRefreshing)
-                    Button("打开系统设置") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-                    }
                     Button(model.isDemo ? "退出演示模式" : "查看演示数据") {
                         if model.isDemo { model.leaveDemo() } else { model.showDemo() }
                         dismiss()
                     }.disabled(model.isRefreshing || model.isAuthorizing)
                 } header: { Text("Apple 健康") } footer: {
-                    Text("系统不向 App 透露每种读取权限是否被拒绝。没有数据时，请到“健康”App → 头像 → App 与服务 → 小熊音乐，核对读取权限与历史范围，并确认 Apple Watch 等设备已共享记录。本 App 不写入或删除 Apple 健康记录。")
+                    Text("若已请求过访问，可打开苹果“健康”App → 摘要 → 头像 → 隐私 → App（或“App 与服务”）→ 小熊音乐，调整允许读取的类别。如果列表里没有小熊音乐，请先在这里请求权限。")
                 }
 
                 Section {
