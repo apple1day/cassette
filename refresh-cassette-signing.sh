@@ -173,10 +173,10 @@ def run():
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 record = {'original': str(file), 'backup': str(dest), 'application_id': appid,
                           'uuid': p.get('UUID', ''), 'expiration': expiry}
-                # Record each intended move before performing it, for recovery.
+                # Record each backup before copying it; keep the original available to Xcode.
                 records.append(record)
                 (backup / 'profile-manifest.json').write_text(json.dumps(records, ensure_ascii=False, indent=2))
-                shutil.move(str(file), str(dest))
+                shutil.copy2(str(file), str(dest))
                 print('已备份：%s；旧到期时间：%s' % (appid, expiry))
         (backup / 'baseline.json').write_text(json.dumps({'profiles': baselines}))
         print('共备份 %d 份当前 Team 的 Cassette 描述文件。' % len(records))
