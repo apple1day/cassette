@@ -69,11 +69,13 @@ jobs:
 
             health_usage=$(plutil -extract NSHealthShareUsageDescription raw -expect string "$app/Info.plist")
             [[ "$health_usage" =~ [^[:space:]] ]]
-            # Unsigned builds have no signed entitlements. Check the input Xcode
-            # resolved for this app target and the selected iPhone configuration.
+            # The app needs both the compiled health entry and the signing entitlement.
             entitlements=$(xcodebuild "${build_args[@]}" -showBuildSettings -json |
               jq -er --arg target "$scheme" '.[] | select(.target == $target and .buildSettings.PROJECT_NAME == "Cassette")
-                | .buildSettings.CODE_SIGN_ENTITLEMENTS | select(type == "string" and length > 0)')
+                | .buildSettings
+                | if ((.SWIFT_ACTIVE_COMPILATION_CONDITIONS // "") | test("(^|\\s)CASSETTE_HEALTHKIT(\\s|$)"))
+                  then .CODE_SIGN_ENTITLEMENTS else error($target + " is missing CASSETTE_HEALTHKIT") end
+                | select(type == "string" and length > 0)')
             plutil -convert json -o - "$entitlements" | jq -e '."com.apple.developer.healthkit" == true'
           }
           # Reuse the preceding full Debug build's app bundle to catch stale embedded widgets.

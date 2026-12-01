@@ -671,7 +671,6 @@
 				"EXCLUDED_EXPLICIT_TARGET_DEPENDENCIES[sdk=iphoneos*]" = "$(inherited) $(CASSETTE_DEBUG_WIDGET_EXCLUSION)";
 				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphoneos*]" = "$(inherited) $(CASSETTE_DEBUG_WIDGET_EXCLUSION)";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Cassette/Cassette-macOS.entitlements";
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) CASSETTE_HEALTHKIT";
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
@@ -699,7 +698,6 @@
 			baseConfigurationReference = DB0355A1BC698AD5A39025C6 /* CassetteApp.xcconfig */;
 			buildSettings = {
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Cassette/Cassette-macOS.entitlements";
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) CASSETTE_HEALTHKIT";
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;

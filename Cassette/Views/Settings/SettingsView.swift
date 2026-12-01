@@ -21,6 +21,18 @@ struct SettingsView: View {
         }
         .cassetteContentWidth()
         .navigationTitle("Settings")
+        #if os(iOS) && CASSETTE_HEALTHKIT
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    HealthRootView()
+                } label: {
+                    Label("健康数据", systemImage: "heart.fill")
+                        .labelStyle(.titleAndIcon)
+                }
+            }
+        }
+        #endif
         .task {
             guard let container else { return }
             if downloadsVM == nil {
@@ -43,9 +55,6 @@ struct SettingsView: View {
             LyricsSettingsSection()
             serverSection()
             integrationsSection()
-            #if os(iOS) && CASSETTE_HEALTHKIT
-            healthSection()
-            #endif
             aboutSection()
             supportSection()
         }
@@ -109,24 +118,6 @@ struct SettingsView: View {
             }
         }
     }
-
-    #if os(iOS) && CASSETTE_HEALTHKIT
-    private func healthSection() -> some View {
-        Section {
-            NavigationLink {
-                HealthRootView()
-            } label: {
-                Label {
-                    Text("健康数据")
-                } icon: {
-                    SettingsIcon(systemImage: "heart.text.square.fill", color: .pink)
-                }
-            }
-        } footer: {
-            Text("读取 Apple 健康摘要，查看历史记录，并管理个人同步服务。")
-        }
-    }
-    #endif
 
     private func supportSection() -> some View {
         Section {
