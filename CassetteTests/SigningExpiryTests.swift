@@ -6,7 +6,7 @@ import XCTest
 @testable import CassetteSigningCore
 #endif
 
-private let referenceDate = Date(timeIntervalSince1970: 1_800_000_000)
+private nonisolated let referenceDate = Date(timeIntervalSince1970: 1_800_000_000)
 
 // Synthetic metadata only. No developer certificate, device ID or real profile.
 private func tlv(_ tag: UInt8, _ payload: Data) -> Data {

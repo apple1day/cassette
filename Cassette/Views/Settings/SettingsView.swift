@@ -21,6 +21,18 @@ struct SettingsView: View {
         }
         .cassetteContentWidth()
         .navigationTitle("Settings")
+        #if os(iOS) && CASSETTE_HEALTHKIT
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    HealthRootView()
+                } label: {
+                    Label("健康数据", systemImage: "heart.fill")
+                        .labelStyle(.titleAndIcon)
+                }
+            }
+        }
+        #endif
         .task {
             guard let container else { return }
             if downloadsVM == nil {
@@ -36,6 +48,19 @@ struct SettingsView: View {
 
     private func form(downloadsVM: DownloadsViewModel) -> some View {
         Form {
+            #if os(iOS) && CASSETTE_HEALTHKIT
+            Section {
+                NavigationLink {
+                    HealthRootView()
+                } label: {
+                    Label {
+                        Text("健康数据与同步")
+                    } icon: {
+                        SettingsIcon(systemImage: "heart.fill", color: .pink)
+                    }
+                }
+            }
+            #endif
             DownloadsSectionView(vm: downloadsVM)
             CacheSectionView()
             ReplayGainSettingsSection()

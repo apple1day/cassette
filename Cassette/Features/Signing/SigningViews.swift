@@ -97,14 +97,15 @@ private struct SigningCompactContent: View {
     let status: SigningStatus
     let now: Date
 
-    private var accent: Color {
-        guard let expiration = status.expirationDate else { return .secondary }
-        return SigningUrgency.resolve(expiration: expiration, now: now).color
+    private var urgency: SigningUrgency? {
+        status.expirationDate.map { SigningUrgency.resolve(expiration: $0, now: now) }
     }
+
+    private var accent: Color { urgency?.color ?? .secondary }
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "clock.badge.exclamationmark")
+            Image(systemName: urgency?.icon ?? "clock")
                 .font(.title2).foregroundStyle(accent)
             VStack(alignment: .leading, spacing: 4) {
                 Text("签名有效期").font(.caption).foregroundStyle(.secondary)

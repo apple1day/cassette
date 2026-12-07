@@ -14,7 +14,9 @@ import Foundation
 /// language. The previous matcher compared raw strings for equality, so a
 /// `zh-CN` track never matched a `zh` system locale and silently fell through
 /// to whichever set happened to be synced — usually English or romanised text.
-enum LyricsLanguage {
+///
+/// - Note: Pure string operations and immutable lookup data are shared by the lyrics actor and UI.
+nonisolated enum LyricsLanguage {
 
     /// Reduces a language tag to a comparable two-letter code.
     ///
