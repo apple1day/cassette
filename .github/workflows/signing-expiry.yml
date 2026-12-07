@@ -26,14 +26,14 @@ jobs:
           bash -n refresh-cassette-signing.sh
           python3 scripts/test-refresh-cassette-signing.py
   ios-simulator-quality:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Select latest stable Xcode
+      - name: Select Xcode 26.6
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest-stable
+          xcode-version: '26.6'
       - name: Clean build the iOS Simulator app without new warnings
         run: |
           set -euo pipefail
@@ -79,14 +79,14 @@ jobs:
             ${{ runner.temp }}/cassette-simulator-app.log
             ${{ runner.temp }}/cassette-simulator-tests.log
   signing-and-ios-build:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Select latest stable Xcode
+      - name: Select Xcode 26.6
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest-stable
+          xcode-version: '26.6'
       - name: Test parser, countdown and notification scheduling
         run: bash scripts/check-signing.sh
       - name: Compile the full iPhone Debug app and Widget without signing
