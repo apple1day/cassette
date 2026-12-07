@@ -112,6 +112,10 @@ bash ./refresh-cassette-signing.sh --personal
 
 ### 在 iPhone / iPad 上刷新开发签名
 
+续签会从当前检出的代码重新编译，并覆盖手机上相同 Bundle ID 的 App。健康功能曾只保存在 `v1.4_health` 分支，旧版 `main` 不含此模块；切换分支后续签可能因此替换掉健康版。更新前请核对 `git status --short --branch`、`git log -1 --oneline` 和 `git ls-files Cassette/Features/Health/HealthRootView.swift`，最后一条应显示文件路径。不要仅凭 App 版本号判断是否包含健康功能。
+
+包含健康功能的构建可通过 **我的 → 列表顶部「健康数据与同步」** 或右上角 **「健康数据」** 进入，再点健康页右上角齿轮打开同步设置；`Cassette` 与 `CassettePersonal` 两种 iPhone 构建均支持。详见 [使用说明](how_use.md)。
+
 需要桌面小组件时，运行根目录的 [`refresh-cassette-signing.sh`](refresh-cassette-signing.sh)。脚本默认构建带 Widget 的 **Cassette**，备份匹配的描述文件，验证主 App（`com.anxiong.cassette.b`）和 Widget（`com.anxiong.cassette.b.widgets`）的签名，再覆盖安装到指定真机。此方式需要开发账号能为两个 App ID 签名。
 
 **准备：** 使用 Xcode 26+，在 Xcode Settings → Accounts 登录原来的 Apple 账号；

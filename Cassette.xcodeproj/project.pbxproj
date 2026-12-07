@@ -367,9 +367,19 @@
 				TargetAttributes = {
 					DBA4A7502F9BBFCB008BC5A9 = {
 						CreatedOnToolsVersion = 26.4.1;
+						SystemCapabilities = {
+							com.apple.HealthKit = {
+								enabled = 1;
+							};
+						};
 					};
 					26F69AD0DE87E2F490CE3609 = {
 						CreatedOnToolsVersion = 26.4.1;
+						SystemCapabilities = {
+							com.apple.HealthKit = {
+								enabled = 1;
+							};
+						};
 					};
 					DBA4A75D2F9BBFCC008BC5A9 = {
 						CreatedOnToolsVersion = 26.4.1;
@@ -660,7 +670,7 @@
 				CASSETTE_DEBUG_WIDGET_EXCLUSION = "fr.mathieu-dubart.CassetteWidgetsExtension*";
 				"EXCLUDED_EXPLICIT_TARGET_DEPENDENCIES[sdk=iphoneos*]" = "$(inherited) $(CASSETTE_DEBUG_WIDGET_EXCLUSION)";
 				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphoneos*]" = "$(inherited) $(CASSETTE_DEBUG_WIDGET_EXCLUSION)";
-				CODE_SIGN_ENTITLEMENTS = "Cassette/Cassette-macOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Cassette/Cassette-macOS.entitlements";
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
@@ -687,7 +697,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = DB0355A1BC698AD5A39025C6 /* CassetteApp.xcconfig */;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = "Cassette/Cassette-macOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Cassette/Cassette-macOS.entitlements";
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
