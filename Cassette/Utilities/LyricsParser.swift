@@ -23,7 +23,7 @@ import SwiftSonic
 ///
 /// - Note: Pure `Foundation` + `SwiftSonic` — no UIKit/SwiftUI, safe to unit test and to
 ///   call from the `LyricsService` actor.
-enum LyricsParser {
+nonisolated enum LyricsParser {
 
     // MARK: - Public API
 

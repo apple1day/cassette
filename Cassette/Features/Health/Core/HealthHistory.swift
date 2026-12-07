@@ -16,7 +16,8 @@ enum HistoryKind: String, CaseIterable, Codable, Identifiable {
         }
     }
 }
-struct HealthHistoryRecord: Codable, Identifiable {
+// History requests and responses are value payloads, independent of the UI's MainActor.
+nonisolated struct HealthHistoryRecord: Codable, Identifiable, Sendable {
     var id: String
     var kind: String
     var startedAt: Date
@@ -33,27 +34,27 @@ struct HealthHistoryRecord: Codable, Identifiable {
     var label: String
     var metrics: [String: Double] = [:]
 }
-struct HealthHistoryBatch: Codable {
+nonisolated struct HealthHistoryBatch: Codable, Sendable {
     var schemaVersion = 1
     var epoch: String
     var kind: String
     var records: [HealthHistoryRecord]
     var deletedIDs: [String]
 }
-struct HealthHistoryStatus: Decodable {
+nonisolated struct HealthHistoryStatus: Decodable, Sendable {
     var epoch: String
     var count: Int
     var counts: [String: Int]
     var earliest: Date?
     var latest: Date?
 }
-struct HealthHistoryRow: Decodable, Identifiable {
+nonisolated struct HealthHistoryRow: Decodable, Identifiable, Sendable {
     var rowID: Int64
     var sample: HealthHistoryRecord
     var receivedAt: Date
     var id: Int64 { rowID }
 }
-struct HealthHistoryPage: Decodable {
+nonisolated struct HealthHistoryPage: Decodable, Sendable {
     var items: [HealthHistoryRow]
     var total: Int
     var nextCursor: String

@@ -140,10 +140,36 @@ bash ./refresh-cassette-signing.sh "$PWD" "你的设备UDID"
 也可设置 `CASSETTE_DEVICE_ID`，或在其他目录通过脚本的绝对路径运行；省略项目目录时，
 始终使用脚本所在的仓库根目录。查看帮助：`bash ./refresh-cassette-signing.sh --help`。
 
+如果普通重签仍复用旧描述文件、到期时间没有延长，可显式启用 **强制续签**：
+
+```bash
+bash ./refresh-cassette-signing.sh --force-renew "$PWD" "你的设备UDID"
+```
+
+`--force-renew` 与 `--personal` 可以组合、顺序不限；只给主 App 续签时使用：
+
+```bash
+bash ./refresh-cassette-signing.sh --personal --force-renew "$PWD" "你的设备UDID"
+```
+
+| 模式 | 本地描述文件处理 |
+| --- | --- |
+| 普通重签（默认） | 备份并保留原文件，Xcode 仍可复用符合要求的缓存。 |
+| `--force-renew` | 备份成功并写入恢复清单后，移走匹配的专用缓存，再请求签名与重新构建。 |
+| `--personal --force-renew` | 仅处理主 App 的专用缓存，不处理 Widget 或其他子标识。 |
+
 脚本从 **主 App 实际构建配置**读取 Bundle ID 和 Team，不使用工程文件中出现的第一条 Team。
-只备份该 Team 下主 App 及其明确子标识的描述文件，保留其他 App、其他 Team 和共享通配描述文件。
+只处理该 Team 下主 App 及其明确子标识的描述文件，保留其他 App、其他 Team、符号链接和共享通配描述文件。
+同时检查 `~/Library/Developer/Xcode/UserData/Provisioning Profiles` 和
+`~/Library/MobileDevice/Provisioning Profiles`，防止另一处缓存仍有旧文件。
 现有桌面 `Cassette-Profiles-*` 目录无需传入或恢复；本次备份和日志会写到新的
-`~/Desktop/Cassette-Profiles-时间戳-PID/`，其中包含 `build.log`、`install.log` 和 `signing-result.json`。
+`~/Desktop/Cassette-Profiles-时间戳-PID/`，其中包含 `profile-manifest.json`、`baseline.json`，
+以及执行到对应步骤时的 `build.log`、`install.log` 和 `signing-result.json`。
+
+强制模式在备份、构建、验证、安装失败或收到 Ctrl+C / TERM / HUP 时，自动恢复已移走的文件。
+恢复不会覆盖原路径已存在的文件（包括 Xcode 重新生成的文件），所有备份均保留。
+若系统强制终止进程而未能执行恢复，可按 `profile-manifest.json` 的 `backup` / `original`
+映射手动恢复；自动恢复失败时也会明确提示。安装成功后保留新缓存，不把旧文件搬回。
 
 它使用 `-allowProvisioningUpdates` 请求 Apple 更新签名资产，清理专用构建输出后重新编译，
 并检查实际安装包及其 Widget 的 Bundle ID、Team、设备和描述文件到期时间。
@@ -157,8 +183,15 @@ bash ./refresh-cassette-signing.sh "$PWD" "你的设备UDID"
 | `2` | 安装完成，但 App 与 Widget 组合的有效期没有超过本机旧记录，不能据此认定已续期。 |
 
 最终期限由 Apple 签发的描述文件决定。脚本分别打印主 App 和 Widget 的日期，并按最早到期时间报告；
+`--force-renew` 不保证获得更晚的期限或重置为七天，强制模式也可能返回退出码 `2`。
+普通模式返回 `2` 时会建议添加此选项；强制模式返回 `2` 时会说明已请求但尚未确认续期。
 手机上「我的 → 签名有效期」显示的是主 App 的到期日期，可点击「重新检查签名与提醒」读取新安装包的信息。
 本脚本面向 iOS 开发签名，与 macOS Developer ID 发布签名流程无关。
+
+Apple 说明自动签名仅在本地找不到满足要求的描述文件时才请求新文件，参见
+[自动签名缓存处理说明](https://developer.apple.com/help/account/provisioning-profiles/edit-download-or-delete-profiles/)。
+Xcode 16 起采用新的缓存路径并继续读取旧路径，参见
+[Xcode 16 Release Notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-16-release-notes)。
 
 ---
 

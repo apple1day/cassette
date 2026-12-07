@@ -1,10 +1,11 @@
 import Foundation
 
-enum DataMode: String, Codable, Sendable { case healthkit, demo }
-enum SectionStatus: String, Codable, Sendable { case ok, empty, error }
-enum MoveMode: String, Codable, Sendable { case energy, time, unknown }
+// Relay payloads cross actor boundaries; their Codable operations must not inherit MainActor.
+nonisolated enum DataMode: String, Codable, Sendable { case healthkit, demo }
+nonisolated enum SectionStatus: String, Codable, Sendable { case ok, empty, error }
+nonisolated enum MoveMode: String, Codable, Sendable { case energy, time, unknown }
 
-struct SleepSummary: Codable, Sendable {
+nonisolated struct SleepSummary: Codable, Sendable {
     var status: SectionStatus = .empty
     var startedAt: Date?
     var endedAt: Date?
@@ -17,7 +18,7 @@ struct SleepSummary: Codable, Sendable {
     var sourceName: String?
 }
 
-struct ActivitySummary: Codable, Sendable {
+nonisolated struct ActivitySummary: Codable, Sendable {
     var status: SectionStatus = .empty
     var steps: Double?
     var distanceMeters: Double?
@@ -32,7 +33,7 @@ struct ActivitySummary: Codable, Sendable {
     var moveGoalMinutes: Double?
 }
 
-struct HeartRateSummary: Codable, Sendable {
+nonisolated struct HeartRateSummary: Codable, Sendable {
     var status: SectionStatus = .empty
     /// Most recent reading within the queried window; kept for today's card.
     var bpm: Double?
@@ -43,7 +44,7 @@ struct HeartRateSummary: Codable, Sendable {
     var maximumBpm: Double?
 }
 
-struct WorkoutSummary: Codable, Sendable {
+nonisolated struct WorkoutSummary: Codable, Sendable {
     var status: SectionStatus = .empty
     var kind: String?
     var startedAt: Date?
@@ -53,7 +54,7 @@ struct WorkoutSummary: Codable, Sendable {
     var activeEnergyKcal: Double?
 }
 
-struct HealthSnapshot: Codable, Sendable {
+nonisolated struct HealthSnapshot: Codable, Sendable {
     var schemaVersion = 1
     var dataMode: DataMode = .healthkit
     var generatedAt: Date
@@ -81,6 +82,7 @@ struct HealthSnapshot: Codable, Sendable {
         return String(format: "%04d-%02d-%02d", parts.year ?? 1970, parts.month ?? 1, parts.day ?? 1)
     }
 
+    // Each operation owns its coder and date formatters; no mutable instances are shared.
     static var encoder: JSONEncoder {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .custom { date, encoder in

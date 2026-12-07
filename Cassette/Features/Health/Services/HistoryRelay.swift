@@ -14,7 +14,7 @@ extension RelayClient {
         guard let url = parts.url else { throw RelayFailure(code: "invalidURL", message: "历史服务地址无效。") }
         return url
     }
-    func historyGET<T: Decodable>(base: String, path: String, query: [URLQueryItem] = []) async throws -> T {
+    func historyGET<T: Decodable & Sendable>(base: String, path: String, query: [URLQueryItem] = []) async throws -> T {
         let tracker = await RelayStatusStore.shared
         let attempt = await tracker.begin(.historyRead, base: base)
         do {

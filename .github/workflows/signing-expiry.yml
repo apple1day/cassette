@@ -4,15 +4,80 @@ on:
     paths:
       - 'Cassette/**'
       - 'Cassette.xcodeproj/project.pbxproj'
-      - 'Cassette.xcodeproj/xcshareddata/xcschemes/CassettePersonal.xcscheme'
+      - 'Cassette.xcodeproj/xcshareddata/xcschemes/**'
       - 'Config/CassetteApp.xcconfig'
-      - 'CassetteTests/SigningExpiryTests.swift'
+      - 'CassetteTests/**'
+      - 'refresh-cassette-signing.sh'
       - 'scripts/check-signing.sh'
+      - 'scripts/check-build-diagnostics.py'
+      - 'scripts/test-refresh-cassette-signing.py'
       - '.github/workflows/signing-expiry.yml'
   workflow_dispatch: {}
 permissions:
   contents: read
 jobs:
+  signing-script-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check signing script and exercise renewal recovery
+        run: |
+          bash -n refresh-cassette-signing.sh
+          python3 scripts/test-refresh-cassette-signing.py
+  ios-simulator-quality:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select latest stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Clean build the iOS Simulator app without new warnings
+        run: |
+          set -euo pipefail
+          derived=$(mktemp -d "$RUNNER_TEMP/cassette-simulator-app.XXXXXX")
+          packages="$RUNNER_TEMP/CassetteSimulatorQuality/SourcePackages"
+          mkdir -p "$packages"
+          log="$RUNNER_TEMP/cassette-simulator-app.log"
+          xcodebuild -project Cassette.xcodeproj -scheme Cassette \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$derived" -clonedSourcePackagesDirPath "$packages" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            clean build 2>&1 | tee "$log"
+          python3 scripts/check-build-diagnostics.py "$log"
+      - name: Build the complete test target without new warnings
+        run: |
+          set -euo pipefail
+          # CassetteTests has no clean buildables. A separate new DerivedData
+          # directory ensures every test source is compiled again.
+          derived=$(mktemp -d "$RUNNER_TEMP/cassette-simulator-tests.XXXXXX")
+          packages="$RUNNER_TEMP/CassetteSimulatorQuality/SourcePackages"
+          log="$RUNNER_TEMP/cassette-simulator-tests.log"
+          simulator_id=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          candidates = [device["udid"] for runtime, entries in devices.items()
+                        if ".iOS-" in runtime for device in entries
+                        if device.get("isAvailable") and device["name"].startswith("iPhone")]
+          if not candidates:
+              sys.exit("No available iPhone simulator for the required test build")
+          print(candidates[0])')
+          xcodebuild -project Cassette.xcodeproj -scheme CassetteTests \
+            -configuration Debug -destination "platform=iOS Simulator,id=$simulator_id" \
+            -derivedDataPath "$derived" -clonedSourcePackagesDirPath "$packages" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build-for-testing 2>&1 | tee "$log"
+          python3 scripts/check-build-diagnostics.py "$log"
+      - name: Save simulator quality logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cassette-simulator-quality-logs
+          path: |
+            ${{ runner.temp }}/cassette-simulator-app.log
+            ${{ runner.temp }}/cassette-simulator-tests.log
   signing-and-ios-build:
     runs-on: macos-26
     timeout-minutes: 30
