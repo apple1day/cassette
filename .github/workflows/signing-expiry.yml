@@ -11,6 +11,7 @@ on:
       - 'scripts/check-signing.sh'
       - 'scripts/check-build-diagnostics.py'
       - 'scripts/test-refresh-cassette-signing.py'
+      - 'scripts/signing_receipt.py'
       - '.github/workflows/signing-expiry.yml'
   workflow_dispatch: {}
 permissions:

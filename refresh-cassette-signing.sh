@@ -389,4 +389,11 @@ fi
 # An installed, verified build owns the new caches, even when Apple returned
 # the same expiry (result exit code 2). Do not reintroduce old profiles then.
 cassette_restore_needed=0
+# Publish installation evidence only after devicectl succeeds. A receipt error
+# must not turn a completed install into a failure or restore the old caches.
+if ! python3 "$cassette_script_dir/scripts/signing_receipt.py" record \
+  --app-key cassette --app "$cassette_app" --device "$cassette_device" \
+  --bundle-id "$cassette_bundle"; then
+  printf '%s\n' '警告：App 已安装，但统一签名检查记录未更新，原记录仍保留；请以本次实际到期时间和 App 内检查为准。' >&2
+fi
 cassette_helper result "$cassette_backup"
