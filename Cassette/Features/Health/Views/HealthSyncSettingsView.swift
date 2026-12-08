@@ -23,7 +23,7 @@ struct HealthSyncSettingsView: View {
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                         .accessibilityLabel("同步服务根地址")
                     Button("保存同步配置") { model.saveConnection(base: baseURL) }
-                        .disabled(model.isUploading || model.isCheckingConnection)
+                        .disabled(model.isUploading || model.isBackfilling || model.isCheckingConnection)
                     Button {
                         Task { await model.uploadNow() }
                     } label: {
@@ -43,6 +43,10 @@ struct HealthSyncSettingsView: View {
                         }
                     }
                     .disabled(!model.serverConfigured || model.isUploading || model.isBackfilling || model.isDemo)
+                    if model.pendingBackfillCount > 0 {
+                        Text("还有 \(model.pendingBackfillCount) 天摘要待续传。恢复网络并解锁后，可再次点击回补；开启自动上传时，下次刷新会继续。")
+                            .font(.cassetteCaption).foregroundStyle(.secondary)
+                    }
                     if model.serverConfigured { RelayStatusView() }
                 } header: { Text("眼镜同步") } footer: {
                     Text("只填写服务根地址，无需 Token 或登录。当前仅适合可信局域网：能访问服务的人也能查看、上传或删除健康数据，请勿映射公网。Debug 版支持局域网 HTTP，正式版仍要求 HTTPS。点「同步」会先上传今日摘要，再自动回补最近 7 天（按天去重，不会重复新增）；开启自动上传后，每次前台刷新也会自动回补。")
@@ -64,7 +68,7 @@ struct HealthSyncSettingsView: View {
                     Button(model.isDemo ? "退出演示模式" : "查看演示数据") {
                         if model.isDemo { model.leaveDemo() } else { model.showDemo() }
                         dismiss()
-                    }.disabled(model.isRefreshing || model.isAuthorizing)
+                    }.disabled(model.isRefreshing || model.isAuthorizing || model.isUploading || model.isBackfilling)
                 } header: { Text("Apple 健康") } footer: {
                     Text("若已请求过访问，可打开苹果“健康”App → 摘要 → 头像 → 隐私 → App（或“App 与服务”）→ 小熊音乐，调整允许读取的类别。如果列表里没有小熊音乐，请先在这里请求权限。")
                 }
@@ -82,9 +86,9 @@ struct HealthSyncSettingsView: View {
 
                 Section {
                     Button("删除服务端全部历史", role: .destructive) { showDeleteConfirmation = true }
-                        .disabled(!model.serverConfigured || model.isUploading)
+                        .disabled(!model.serverConfigured || model.isUploading || model.isBackfilling)
                     Button("移除本机同步配置", role: .destructive) { showDisconnectConfirmation = true }
-                        .disabled(!model.serverConfigured || model.isUploading)
+                        .disabled(!model.serverConfigured || model.isUploading || model.isBackfilling)
                     Button("清除本机摘要缓存", role: .destructive) { showCacheConfirmation = true }
                         .disabled(model.isRefreshing)
                 } header: { Text("数据管理") } footer: {

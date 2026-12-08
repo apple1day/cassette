@@ -9,6 +9,7 @@ on:
       - 'CassetteTests/**'
       - 'refresh-cassette-signing.sh'
       - 'scripts/check-signing.sh'
+      - 'scripts/check-health-backfill.sh'
       - 'scripts/check-build-diagnostics.py'
       - 'scripts/test-refresh-cassette-signing.py'
       - '.github/workflows/signing-expiry.yml'
@@ -89,6 +90,8 @@ jobs:
           xcode-version: '26.6'
       - name: Test parser, countdown and notification scheduling
         run: bash scripts/check-signing.sh
+      - name: Test persisted health backfill and interrupted upload recovery
+        run: bash scripts/check-health-backfill.sh
       - name: Compile the full iPhone Debug app and Widget without signing
         run: |
           set -o pipefail
