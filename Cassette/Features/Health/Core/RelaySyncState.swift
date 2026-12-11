@@ -3,10 +3,11 @@ import Foundation
 /// Request-scoped evidence, not a long-lived "connected" flag. HealthKit reads are independent.
 struct RelaySyncState {
     enum Operation: String, CaseIterable, Sendable {
-        case snapshot, historyUpload, historyRead, check, delete
+        case snapshot, snapshotBackfill, historyUpload, historyRead, check, delete
         var title: String {
             switch self {
             case .snapshot: return "每日摘要"
+            case .snapshotBackfill: return "历史摘要回补"
             case .historyUpload: return "历史批次"
             case .historyRead: return "历史查询"
             case .check: return "连接检查"
@@ -96,7 +97,7 @@ struct RelaySyncState {
             generation += 1
             active.removeAll(); issues.removeAll()
             lastSnapshotAt = nil; snapshotGeneratedAt = nil; lastHistoryBatchAt = nil
-        case .historyRead, .check: break
+        case .snapshotBackfill, .historyRead, .check: break
         }
     }
     mutating func fail(_ attempt: Attempt, code: String, message: String,

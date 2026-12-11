@@ -1,10 +1,17 @@
 import Foundation
+#if canImport(Combine)
 import Combine
+#endif
 
 @MainActor
-final class RelayStatusStore: ObservableObject {
+final class RelayStatusStore {
     static let shared = RelayStatusStore()
+    #if canImport(Combine)
     @Published private(set) var state = RelaySyncState()
+    #else
+    // Foundation-only protocol tests use the same state transitions without UI publishing.
+    private(set) var state = RelaySyncState()
+    #endif
 
     func configure(_ base: String) { state.configure(base) }
     func begin(_ operation: RelaySyncState.Operation, base: String) -> RelaySyncState.Attempt? {
@@ -21,3 +28,7 @@ final class RelayStatusStore: ObservableObject {
                    transport: failure.isTransportFailure, networkCode: failure.networkCode, responseReceived: failure.reachedServer)
     }
 }
+
+#if canImport(Combine)
+extension RelayStatusStore: ObservableObject {}
+#endif
