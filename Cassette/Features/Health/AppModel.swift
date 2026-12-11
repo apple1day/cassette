@@ -288,6 +288,7 @@ final class AppModel: ObservableObject {
         var uploadedDays: [String] = []
         var skippedDays: [String] = []
         var dayReports: [[String: Any]] = []
+        var snapshotProtocol: RelayClient.SnapshotProtocol?
         var interruption: String?
         let bgTask = UIApplication.shared.beginBackgroundTask(withName: "recent-summary-backfill")
         defer {
@@ -319,7 +320,7 @@ final class AppModel: ObservableObject {
                     return .retryLater
                 }
                 return try await backfillDay(day, dayString: dayString, calendar: calendar,
-                    base: base, isCurrent: isCurrent, report: &report,
+                    base: base, snapshotProtocol: &snapshotProtocol, isCurrent: isCurrent, report: &report,
                     uploaded: &uploadedDays, skipped: &skippedDays)
             })
         } catch is CancellationError {
@@ -354,13 +355,15 @@ final class AppModel: ObservableObject {
     }
 
     private func backfillDay(_ day: Date, dayString: String, calendar: Calendar,
-                             base: String, isCurrent: () -> Bool, report: inout [String: Any],
+                             base: String, snapshotProtocol: inout RelayClient.SnapshotProtocol?,
+                             isCurrent: () -> Bool, report: inout [String: Any],
                              uploaded: inout [String], skipped: inout [String]) async throws -> RecentBackfillDayResult {
         backfillProgress = "正在读取 \(dayString)…"
         do {
             try Task.checkCancellation()
             guard isCurrent() else { throw CancellationError() }
             var snapshot = try await readDay(day, calendar: calendar)
+            let readAt = Date()
             try Task.checkCancellation()
             guard isCurrent() else { throw CancellationError() }
             guard snapshot.dataMode == .healthkit else {
@@ -388,8 +391,17 @@ final class AppModel: ObservableObject {
                 report["outcome"] = "skipped"; report["reason"] = "查询完成，无可读取的每日数据"
                 return .completed
             }
+            // Discover capabilities only for dates that need an upload. Reuse this
+            // address-bound result for the run, but probe afresh next time.
+            if snapshotProtocol == nil {
+                snapshotProtocol = try await relay.snapshotProtocol(base: base)
+                try Task.checkCancellation()
+                guard isCurrent() else { throw CancellationError() }
+            }
+            guard let snapshotProtocol else { throw CancellationError() }
+            snapshot = snapshotProtocol.preparingBackfill(snapshot, readAt: readAt)
             backfillProgress = "正在上传 \(dayString)…"
-            try await relay.upload(snapshot, base: base)
+            try await relay.upload(snapshot, base: base, snapshotProtocol: snapshotProtocol, asBackfill: true)
             uploaded.append(dayString)
             report["outcome"] = "uploaded"
             return .completed

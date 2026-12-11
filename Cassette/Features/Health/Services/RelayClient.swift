@@ -99,18 +99,49 @@ final class RelayClient: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
         let receivedAt: Date
         let recoveredByReadback: Bool
     }
-    private struct ReceiptBody: Decodable { let receivedAt: Date }
-    private struct StoredSnapshot: Decodable {
+    /// Negotiated once per backfill run, never shared between service addresses or persisted.
+    nonisolated struct SnapshotProtocol: Sendable {
+        fileprivate let endpoint: URL
+        let version: Int
+
+        func preparingBackfill(_ snapshot: HealthSnapshot, readAt: Date = Date()) -> HealthSnapshot {
+            var result = snapshot
+            // Legacy clients used the queried day's end as generatedAt. V2 separates
+            // the day bucket from its revision so late-arriving data can be corrected.
+            if version == 2 { result.generatedAt = readAt }
+            return result
+        }
+    }
+    private nonisolated struct HealthBody: Decodable, Sendable {
+        let status: String
+        let apiVersion: Int
+        let snapshotProtocolVersion: Int?
+    }
+    private nonisolated struct ReceiptBody: Decodable, Sendable {
+        let receivedAt: Date
+        let snapshotProtocolVersion: Int?
+        let day: String?
+        let timeZone: String?
+        let generatedAt: Date?
+    }
+    private nonisolated struct StoredSnapshot: Decodable, Sendable {
         let snapshot: HealthSnapshot
         let receivedAt: Date
     }
 
     @discardableResult
-    func upload(_ snapshot: HealthSnapshot, base: String) async throws -> UploadReceipt {
+    func upload(_ snapshot: HealthSnapshot, base: String,
+                snapshotProtocol: SnapshotProtocol? = nil, asBackfill: Bool = false) async throws -> UploadReceipt {
         let tracker = await RelayStatusStore.shared
-        let attempt = await tracker.begin(.snapshot, base: base)
+        // Backfill revisions are generated now but belong to a different date. They
+        // must not clear today's failure or advance today's upload confirmation.
+        let attempt = await tracker.begin(asBackfill ? .snapshotBackfill : .snapshot, base: base)
         do {
-            let receipt = try await uploadAndConfirm(snapshot, base: base)
+            if let snapshotProtocol, snapshotProtocol.endpoint != (try Self.endpoint(base: base)) {
+                throw RelayFailure(code: "serviceChanged", message: "同步服务地址已变化，请重新开始本轮回补。")
+            }
+            let receipt = try await uploadAndConfirm(snapshot, base: base,
+                requireIdentity: snapshotProtocol?.version == 2)
             await tracker.succeed(attempt, snapshot: snapshot.generatedAt)
             return receipt
         } catch {
@@ -119,12 +150,20 @@ final class RelayClient: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
         }
     }
 
-    private func uploadAndConfirm(_ snapshot: HealthSnapshot, base: String) async throws -> UploadReceipt {
+    private func uploadAndConfirm(_ snapshot: HealthSnapshot, base: String,
+                                  requireIdentity: Bool) async throws -> UploadReceipt {
         let request = try Self.uploadRequest(snapshot: snapshot, base: base)
+        // Date carries finer precision than the millisecond wire format. Validate the
+        // receipt against exactly what was sent, including its timestamp precision.
+        guard let payload = request.httpBody else {
+            throw RelayFailure(code: "invalidSnapshot", message: "无法准备摘要上传内容。")
+        }
+        let submitted = try HealthSnapshot.decoder.decode(HealthSnapshot.self, from: payload)
         do {
             let (data, response) = try await responseData(request)
             try Self.validateSnapshotResponse(response)
-            guard let body = try? HealthSnapshot.decoder.decode(ReceiptBody.self, from: data) else {
+            guard let body = try? HealthSnapshot.decoder.decode(ReceiptBody.self, from: data),
+                  Self.receiptMatches(body, snapshot: submitted, requireIdentity: requireIdentity) else {
                 throw RelayFailure(code: "invalidReceipt", message: "服务已响应，但上传回执无法验证。", reachedServer: true)
             }
             return UploadReceipt(receivedAt: body.receivedAt, recoveredByReadback: false)
@@ -132,9 +171,12 @@ final class RelayClient: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
             // A lost response does not prove that the write failed. Verify exact content, never
             // infer success from HTTP healthz, historical row counts, or a newer timestamp alone.
             guard failure.code != "cancelled", !Task.isCancelled else { throw failure }
-            let mayVerify = failure.networkCode != nil || failure.code == "invalidReceipt" || failure.code == "stale"
+            let serverError = failure.code.hasPrefix("http")
+                && (500...599).contains(Int(failure.code.dropFirst(4)) ?? 0)
+            let mayVerify = failure.networkCode != nil || failure.code == "invalidReceipt"
+                || failure.code == "stale" || serverError
             var readbackResponded = false
-            if mayVerify, let result = try? await storedReceipt(matching: snapshot, base: base) {
+            if mayVerify, let result = try? await storedReceipt(matching: submitted, base: base) {
                 if let receipt = result.receipt { return receipt }
                 readbackResponded = true
             }
@@ -148,18 +190,55 @@ final class RelayClient: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
         }
     }
 
-    private struct ReadbackResult { let receipt: UploadReceipt? }
+    private nonisolated struct ReadbackResult: Sendable { let receipt: UploadReceipt? }
 
     private func storedReceipt(matching expected: HealthSnapshot, base: String) async throws -> ReadbackResult {
-        var request = URLRequest(url: try Self.endpoint(base: base))
+        var request = URLRequest(url: try Self.readbackURL(snapshot: expected, base: base))
         request.httpMethod = "GET"
         request.timeoutInterval = 10
         let (data, response) = try await responseData(request)
         guard response.statusCode == 200,
               let stored = try? HealthSnapshot.decoder.decode(StoredSnapshot.self, from: data),
+              stored.snapshot.day == expected.day, stored.snapshot.timeZone == expected.timeZone,
+              stored.snapshot.generatedAt == expected.generatedAt,
               try HealthSnapshot.encoder.encode(stored.snapshot) == HealthSnapshot.encoder.encode(expected)
         else { return ReadbackResult(receipt: nil) }
         return ReadbackResult(receipt: UploadReceipt(receivedAt: stored.receivedAt, recoveredByReadback: true))
+    }
+
+    private static func receiptMatches(_ body: ReceiptBody, snapshot: HealthSnapshot,
+                                       requireIdentity: Bool) -> Bool {
+        let hasIdentity = body.snapshotProtocolVersion != nil || body.day != nil
+            || body.timeZone != nil || body.generatedAt != nil
+        // A legacy receivedAt-only response stays compatible. Once V2 was negotiated
+        // or advertised in this receipt, missing/mismatched identity is not success.
+        guard requireIdentity || hasIdentity else { return true }
+        guard body.snapshotProtocolVersion == 2, body.day == snapshot.day,
+              body.timeZone == snapshot.timeZone, let generatedAt = body.generatedAt else { return false }
+        return generatedAt == snapshot.generatedAt
+    }
+
+    static func readbackURL(snapshot: HealthSnapshot, base: String) throws -> URL {
+        let endpoint = try endpoint(base: base)
+        guard var parts = URLComponents(url: endpoint, resolvingAgainstBaseURL: false) else {
+            throw RelayFailure(code: "invalidURL", message: "同步服务地址无效。")
+        }
+        parts.queryItems = [
+            URLQueryItem(name: "day", value: snapshot.day),
+            URLQueryItem(name: "timeZone", value: snapshot.timeZone),
+            URLQueryItem(name: "generatedAt", value: timestamp(snapshot.generatedAt))
+        ]
+        // URLComponents permits literal '+', but Go's query parser treats it as a
+        // space. Fixed-offset IANA zones such as Etc/GMT+5 need percent encoding.
+        parts.percentEncodedQuery = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        guard let url = parts.url else { throw RelayFailure(code: "invalidURL", message: "摘要回查地址无效。") }
+        return url
+    }
+
+    private static func timestamp(_ date: Date) -> String {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter.string(from: date)
     }
 
     static func deleteRequest(base: String, allowLocalHTTP: Bool = allowsLocalHTTP) throws -> URLRequest {
@@ -184,19 +263,28 @@ final class RelayClient: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
 
     /// Read-only probe. A successful probe is evidence of reachability, NOT upload completion.
     func checkConnection(base: String) async throws {
+        _ = try await snapshotProtocol(base: base)
+    }
+
+    /// Return explicit server capabilities for this run. Probe failures propagate; an
+    /// unknown service/version must not silently receive a newly timestamped backfill.
+    func snapshotProtocol(base: String) async throws -> SnapshotProtocol {
         let tracker = await RelayStatusStore.shared
         let attempt = await tracker.begin(.check, base: base)
         do {
-            let root = try Self.endpoint(base: base).deletingLastPathComponent().deletingLastPathComponent()
+            let endpoint = try Self.endpoint(base: base)
+            let root = endpoint.deletingLastPathComponent().deletingLastPathComponent()
             var request = URLRequest(url: root.appendingPathComponent("healthz"))
             request.timeoutInterval = 10
             let (data, response) = try await responseData(request)
             try Self.validateSnapshotResponse(response)
-            struct Health: Decodable { let status: String; let apiVersion: Int }
-            guard let health = try? JSONDecoder().decode(Health.self, from: data), health.status == "ok", health.apiVersion == 1 else {
+            guard let health = try? JSONDecoder().decode(HealthBody.self, from: data),
+                  health.status == "ok", health.apiVersion == 1,
+                  [1, 2].contains(health.snapshotProtocolVersion ?? 1) else {
                 throw RelayFailure(code: "invalidService", message: "地址有响应，但不是预期的健康同步服务。", reachedServer: true)
             }
             await tracker.succeed(attempt)
+            return SnapshotProtocol(endpoint: endpoint, version: health.snapshotProtocolVersion ?? 1)
         } catch {
             await tracker.fail(attempt, error: error)
             throw error
